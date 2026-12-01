@@ -1,0 +1,113 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#10091d">
+<title>VideoIA - Criador de vídeos</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#090611;color:white;
+ font-family:Arial,sans-serif;
+ min-height:100vh;
+ background-image:radial-gradient(ellipse at 50% 0%,#54218c55,transparent 55%);
+}
+header{padding:24px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #ffffff16}
+.logo{font-size:27px;font-weight:900;color:#c49aff;text-shadow:0 0 20px #963cff}
+.premium{background:#291444;border:1px solid #9b59ff;color:#d8b9ff;padding:10px 15px;border-radius:20px}
+main{max-width:850px;margin:auto;padding:35px 20px 110px}
+h1{text-align:center;font-size:38px;margin-top:35px}
+h1 span{color:#bd80ff}
+.subtitle{text-align:center;color:#aaa;margin-bottom:35px}
+.panel{background:linear-gradient(145deg,#21142f,#100b1a);border:1px solid #7041a5;border-radius:22px;padding:22px;box-shadow:0 15px 50px #6d24c52b}
+label{display:block;margin:18px 0 9px;color:#d8c5ef}
+textarea,select{width:100%;background:#0c0814;border:1px solid #49335e;border-radius:12px;padding:15px;color:white;font-size:15px}
+textarea{height:130px;resize:vertical}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:15px}
+button{cursor:pointer}
+.create{width:100%;margin-top:24px;padding:17px;border:0;border-radius:13px;background:linear-gradient(100deg,#7526d7,#bd66ff);color:white;font-size:17px;font-weight:bold;box-shadow:0 0 25px #a344ff66}
+.create:hover{filter:brightness(1.15);transform:translateY(-2px)}
+#status{text-align:center;color:#d4b4ff;margin-top:18px}
+nav{position:fixed;bottom:0;left:0;width:100%;display:flex;justify-content:center;gap:8px;padding:13px;background:#100b1aee;backdrop-filter:blur(20px);border-top:1px solid #6d4591}
+nav button{background:#241637;color:#d9c5ef;border:1px solid #50346c;padding:12px 17px;border-radius:13px}
+nav button:focus,nav button:hover{background:#7134ae;box-shadow:0 0 16px #a34bff}
+@media(max-width:550px){h1{font-size:30px}.grid{grid-template-columns:1fr}nav{gap:4px}nav button{padding:11px 9px;font-size:12px}}
+</style>
+</head>
+<body>
+<header>
+ <div class="logo">✦ VideoIA</div>
+ <div class="premium">✧ PREMIUM</div>
+</header>
+<main>
+ <h1>Sua imaginação.<br><span>Seus vídeos com IA.</span></h1>
+ <p class="subtitle">Transforme suas ideias em experiências cinematográficas.</p>
+ <section class="panel" id="inicio">
+  <h2>✦ Criar novo vídeo</h2>
+  <label for="prompt">Descreva o vídeo que você deseja</label>
+  <textarea id="prompt" placeholder="Ex.: Crie um vídeo motivacional com cenas cinematográficas, música emocionante e narração em português..."></textarea>
+  <div class="grid">
+   <div>
+    <label for="duration">Duração</label>
+    <select id="duration">
+     <option value="30">30 segundos</option>
+     <option value="60">1 minuto - Grátis</option>
+     <option value="180">3 minutos - Premium</option>
+     <option value="300">5 minutos - Premium</option>
+    </select>
+   </div>
+   <div>
+    <label for="language">Idioma</label>
+    <select id="language">
+     <option>Português</option>
+     <option>Inglês</option>
+     <option>Espanhol</option>
+     <option>Francês</option>
+     <option>Alemão</option>
+    </select>
+   </div>
+   <div>
+    <label for="style">Estilo</label>
+    <select id="style">
+     <option>Cinematográfico</option>
+     <option>Motivacional</option>
+     <option>Realista</option>
+     <option>Desenho animado</option>
+     <option>Futurista</option>
+    </select>
+   </div>
+   <div>
+    <label for="format">Formato</label>
+    <select id="format">
+     <option>Vertical - 9:16</option>
+     <option>Horizontal - 16:9</option>
+     <option>Quadrado - 1:1</option>
+    </select>
+   </div>
+  </div>
+  <button class="create" onclick="createVideo()">✦ CRIAR MEU VÍDEO</button>
+  <p id="status">Pronto para receber sua ideia.</p>
+ </section>
+ <section class="panel" id="historico" style="margin-top:22px">
+  <h2>▣ Meus projetos</h2>
+  <p style="color:#aaa">Seus projetos aparecerão aqui quando a geração estiver conectada.</p>
+ </section>
+</main>
+<nav>
+ <button onclick="go('inicio')">⌂ Início</button>
+ <button onclick="go('inicio')">✦ Criar</button>
+ <button onclick="go('historico')">▣ Projetos</button>
+</nav>
+<script>
+function go(id){document.getElementById(id).scrollIntoView({behavior:'smooth'})}
+function createVideo(){
+ const p=document.getElementById('prompt').value.trim();
+ const s=document.getElementById('status');
+ if(!p){s.textContent='Escreva uma ideia para começar.';return}
+ s.textContent='Sua ideia foi preenchida! A geração real será ativada quando conectarmos a inteligência artificial.';
+}
+</script>
+</body>
+</html>
