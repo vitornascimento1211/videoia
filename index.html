@@ -52,10 +52,10 @@ nav button:focus,nav button:hover{background:#7134ae;box-shadow:0 0 16px #a34bff
    <div>
     <label for="duration">Duração</label>
     <select id="duration">
-     <option value="30">30 segundos</option>
-     <option value="60">1 minuto - Grátis</option>
-     <option value="180">3 minutos - Premium</option>
-     <option value="300">5 minutos - Premium</option>
+     <option value="5">5 segundos</option>
+     <option value="8">8 segundos</option>
+     <option value="10">10 segundos</option>
+     <option value="12">12 segundos</option>
     </select>
    </div>
    <div>
@@ -89,10 +89,11 @@ nav button:focus,nav button:hover{background:#7134ae;box-shadow:0 0 16px #a34bff
   </div>
   <button class="create" onclick="createVideo()">✦ CRIAR MEU VÍDEO</button>
   <p id="status">Pronto para receber sua ideia.</p>
+  <div id="videoResult" style="margin-top:16px"></div>
  </section>
  <section class="panel" id="historico" style="margin-top:22px">
   <h2>▣ Meus projetos</h2>
-  <p style="color:#aaa">Seus projetos aparecerão aqui quando a geração estiver conectada.</p>
+  <p style="color:#aaa">Seus vídeos gerados neste navegador aparecerão aqui.</p>
  </section>
 </main>
 <nav>
@@ -102,12 +103,59 @@ nav button:focus,nav button:hover{background:#7134ae;box-shadow:0 0 16px #a34bff
 </nav>
 <script>
 function go(id){document.getElementById(id).scrollIntoView({behavior:'smooth'})}
-function createVideo(){
- const p=document.getElementById('prompt').value.trim();
- const s=document.getElementById('status');
- if(!p){s.textContent='Escreva uma ideia para começar.';return}
- s.textContent='Sua ideia foi preenchida! A geração real será ativada quando conectarmos a inteligência artificial.';
+let creating=false;
+const historyKey="videoia_projects_v1";
+function loadProjects(){
+ const section=document.getElementById("historico");
+ section.querySelectorAll(".saved-project").forEach(el=>el.remove());
+ let projects=[];try{projects=JSON.parse(localStorage.getItem(historyKey)||"[]")}catch{}
+ projects.forEach(project=>{
+  const card=document.createElement("div");card.className="saved-project";card.style.cssText="margin-top:14px;padding:14px;border:1px solid #50346c;border-radius:12px;background:#0c0814";
+  const title=document.createElement("p");title.textContent=project.prompt;title.style.color="#d8c5ef";card.appendChild(title);
+  if(project.url){const video=document.createElement("video");video.src=project.url;video.controls=true;video.playsInline=true;video.style.cssText="width:100%;border-radius:10px";card.appendChild(video);
+   const link=document.createElement("a");link.href=project.url;link.target="_blank";link.rel="noopener";link.textContent="Abrir / baixar vídeo";link.style.cssText="display:inline-block;margin-top:10px;color:#c49aff";card.appendChild(link)}
+  else{const note=document.createElement("small");note.textContent="Geração enviada à Agnes AI";note.style.color="#aaa";card.appendChild(note)}
+  section.appendChild(card);
+ });
 }
+function saveProject(project){let projects=[];try{projects=JSON.parse(localStorage.getItem(historyKey)||"[]")}catch{}projects.unshift(project);localStorage.setItem(historyKey,JSON.stringify(projects.slice(0,20)));loadProjects()}
+async function createVideo(){
+ if(creating)return;
+ const promptEl=document.getElementById("prompt"),statusEl=document.getElementById("status"),resultEl=document.getElementById("videoResult");
+ const prompt=promptEl.value.trim();if(!prompt){statusEl.textContent="Escreva uma ideia para começar.";promptEl.focus();return}
+ const seconds=document.getElementById("duration").value,language=document.getElementById("language").value,style=document.getElementById("style").value,format=document.getElementById("format").value;
+ const ratio=format.includes("16:9")?"16:9":format.includes("1:1")?"1:1":"9:16";
+ const fullPrompt=prompt+". Estilo: "+style+". Idioma desejado: "+language+".";
+ creating=true;const button=document.querySelector(".create");button.disabled=true;button.textContent="ENVIANDO...";resultEl.replaceChildren();statusEl.textContent="Conectando à Agnes AI...";
+ try{
+  const response=await fetch("/api/video",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"create",prompt:fullPrompt,seconds,aspect_ratio:ratio})});
+  const data=await response.json();if(!response.ok)throw new Error(data.error||"Não foi possível iniciar a geração.");if(!data.video_id)throw new Error("A Agnes AI não retornou o ID do vídeo.");
+  saveProject({prompt,video_id:data.video_id,created_at:new Date().toISOString()});statusEl.textContent="Pedido enviado! A IA está criando seu vídeo. Isso pode levar alguns minutos.";await pollVideo(data.video_id,statusEl,resultEl);
+ }catch(error){statusEl.textContent="Erro: "+error.message;creating=false;button.disabled=false;button.textContent="✦ CRIAR MEU VÍDEO"}
+}
+async function pollVideo(videoId,statusEl,resultEl){
+ let attempts=0;
+ while(attempts<90){
+  await new Promise(resolve=>setTimeout(resolve,5000));attempts++;
+  try{
+   const response=await fetch("/api/video",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"status",video_id:videoId})});
+   const data=await response.json();if(!response.ok)throw new Error(data.error||"Falha ao consultar o progresso.");
+   const state=String(data.status||"processing").toLowerCase();
+   if(state==="completed"&&data.url){
+    statusEl.textContent="Vídeo pronto! Sua criação foi concluída.";
+    const video=document.createElement("video");video.src=data.url;video.controls=true;video.playsInline=true;video.style.cssText="width:100%;border-radius:14px;margin-top:10px";resultEl.replaceChildren(video);
+    const link=document.createElement("a");link.href=data.url;link.target="_blank";link.rel="noopener";link.download="videoia.mp4";link.textContent="⬇ Baixar vídeo";link.style.cssText="display:inline-block;margin-top:12px;color:#d8b9ff";resultEl.appendChild(link);
+    let projects=[];try{projects=JSON.parse(localStorage.getItem(historyKey)||"[]")}catch{}const project=projects.find(item=>item.video_id===videoId);if(project)project.url=data.url;localStorage.setItem(historyKey,JSON.stringify(projects));loadProjects();
+    creating=false;const button=document.querySelector(".create");button.disabled=false;button.textContent="✦ CRIAR OUTRO VÍDEO";return;
+   }
+   if(state==="failed")throw new Error(data.error||"A Agnes AI não conseguiu gerar o vídeo.");
+   const progress=Math.max(0,Math.min(100,Number(data.progress)||0));statusEl.textContent="Gerando seu vídeo... "+(progress?progress+"%":"aguarde")+" ("+attempts*5+"s)";
+  }catch(error){statusEl.textContent="Não foi possível acompanhar a geração: "+error.message;break}
+ }
+ if(attempts>=90)statusEl.textContent="A geração ainda está demorando. Consulte Meus projetos mais tarde.";
+ creating=false;const button=document.querySelector(".create");button.disabled=false;button.textContent="✦ TENTAR NOVAMENTE";
+}
+loadProjects();
 </script>
 </body>
 </html>
